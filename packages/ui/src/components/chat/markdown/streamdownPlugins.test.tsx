@@ -209,6 +209,34 @@ describe('Streamdown processing policy', () => {
     expect(render('![bad](data:image/png;base64,bad)').querySelector('img')?.getAttribute('data-oc-media-source')).toBeNull();
   });
 
+  test('links an address written without a protocol, and leaves names, files and code as text', () => {
+    const links = (source: string, raw = false, streaming = false) => Array.from(render(source, raw, false, false, streaming).querySelectorAll('a')).map(a => [a.textContent, a.getAttribute('href')]);
+    expect(links('See github.com/openchamber/openchamber, models.dev. Try (z.ai), prozorro.gov.ua and api.example.com:8443/v1?x=1#top.')).toEqual([
+      ['github.com/openchamber/openchamber', 'https://github.com/openchamber/openchamber'],
+      ['models.dev', 'https://models.dev'],
+      ['z.ai', 'https://z.ai'],
+      ['prozorro.gov.ua', 'https://prozorro.gov.ua'],
+      ['api.example.com:8443/v1?x=1#top', 'https://api.example.com:8443/v1?x=1#top'],
+    ]);
+    expect(links('Відкрий localhost:5173/mobile.html або 127.0.0.1:3000, потім en.wikipedia.org/wiki/Rust_(programming_language).')).toEqual([
+      ['localhost:5173/mobile.html', 'http://localhost:5173/mobile.html'],
+      ['127.0.0.1:3000', 'http://127.0.0.1:3000'],
+      ['en.wikipedia.org/wiki/Rust_(programming_language)', 'https://en.wikipedia.org/wiki/Rust_(programming_language)'],
+    ]);
+    for (const text of [
+      'GitHub.com and GitLab.com/self-hosted', 'AGENTS.md README.md main.rs deploy.sh backup.zip OpenChamber.app', 'user.name user.email test.run', 'Rozetka.ua and site.uah',
+      'me@example.com', 'src/routes.dev and .env.dev', 'models.dev.ts', 'example.community', 'localhost and localhost:', 'x.models.devtools',
+      '`models.dev`', '```\nmodels.dev\n```', '$models.dev', 'git@github.com:a/b.git',
+    ]) {
+      expect(links(text).filter(([, href]) => !href?.startsWith('mailto:'))).toEqual([]);
+    }
+    expect(links('[models.dev](https://other.test) and <https://models.dev> and https://models.dev/x')).toEqual([
+      ['models.dev', 'https://other.test'], ['https://models.dev', 'https://models.dev'], ['https://models.dev/x', 'https://models.dev/x'],
+    ]);
+    expect(links('Still typing models.dev/gu', false, true)).toEqual([['models.dev/gu', 'https://models.dev/gu']]);
+    expect(links('<a href="https://other.test">models.dev</a> then models.dev', true)).toEqual([['models.dev', 'https://other.test'], ['models.dev', 'https://models.dev']]);
+  });
+
   test('preserves real fence language and metastring while stripping authored classes', () => {
     const result = render('```rust title="file.rs"\nlet x = 1;\n```\n\n<code class="language-rust">raw</code> <code class="language-ts fixed">mixed</code> <span class="language-ts">span</span>', true);
     expect(result.querySelector('pre code')?.getAttribute('class')).toBe('language-rust');

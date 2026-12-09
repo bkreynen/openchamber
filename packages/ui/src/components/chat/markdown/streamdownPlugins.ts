@@ -5,6 +5,7 @@ import type { Plugin, Processor } from 'unified';
 import type { Root, RootContent } from 'mdast';
 import rehypeSanitize from 'rehype-sanitize';
 import { remarkAlerts, MARKDOWN_ALERT_KINDS } from './remarkAlerts';
+import { remarkBareLinks } from './remarkBareLinks';
 import { remarkDisclosures } from './remarkDisclosures';
 import { remarkMathCompatibility } from './remarkMathCompatibility';
 import { rehypeMarkdownPolicy, rehypeRestoreMarkdownLinks } from './rehypeMarkdownPolicy';
@@ -103,7 +104,7 @@ function remarkVisibleBlocks() {
 
 function createOptions(allowRawHtml: boolean, isVSCode: boolean, singleTilde: boolean): Pick<StreamdownProps, 'remarkPlugins' | 'rehypePlugins'> {
   return {
-    remarkPlugins: [...(singleTilde ? Object.values(defaultRemarkPlugins) : remarkPluginsWithoutSingleTilde), remarkDisclosures, remarkAlerts, remarkVisibleBlocks, remarkSessionLinks],
+    remarkPlugins: [...(singleTilde ? Object.values(defaultRemarkPlugins) : remarkPluginsWithoutSingleTilde), remarkDisclosures, remarkAlerts, remarkVisibleBlocks, remarkSessionLinks, remarkBareLinks],
     rehypePlugins: [
       ...(allowRawHtml ? [defaultRehypePlugins.raw] : []),
       [rehypeMarkdownPolicy, { isVSCode }],
